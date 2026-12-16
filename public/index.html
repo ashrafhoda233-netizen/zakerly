@@ -271,7 +271,7 @@ hr{border:0;height:1px;background:var(--line);width:100%;margin:0}
 
 <script>
 const CONFIG = {
-  whatsapp: '20XXXXXXXXXX',   // رقم الواتساب بتاعك بالصيغة الدولية، من غير + (مثلاً 201001234567)
+  whatsapp: '201005342745',   // رقم الواتساب بتاعك بالصيغة الدولية، من غير + (مثلاً 201001234567)
   freePerDay: 1,
   maxFileMB: 15,
 };
@@ -605,7 +605,7 @@ async function activate() {
 }
 
 /* ---------- wiring ---------- */
-$('#wa').href = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('عايز أشترك في ذاكرلي')}`;
+$('#wa').href = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('أهلاً، أنا عايز أشترك في ذاكرلي وأحصل على كود التفعيل')}`;
 $('#file').addEventListener('change', (e) => choose(e.target.files[0]));
 $('#pick').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } });
 const drop = $('#drop');
