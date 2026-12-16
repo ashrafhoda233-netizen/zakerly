@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ذاكرلي - ارفع المحاضرة وذاكر</title>
+<meta name="description" content="ارفع ملف المحاضرة وخد ملخص PDF وكويز، بالمصري.">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F8F4;--ink:#12332B;--muted:#3F5D53;--accent:#1B6F54;--tint:#E3F2EA;--line:#CFE3D8;--ok:#DDF3E6;--okink:#0E5A41;--bad:#FDECEA;--badink:#8C1D13}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:'Cairo',system-ui,sans-serif;min-height:100vh;position:relative;overflow-x:hidden}
+button,input{font-family:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+[hidden]{display:none !important}
+
+/* background decoration */
+.bg{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;overflow:hidden;z-index:0}
+.bg>*{position:absolute}
+.bg svg{fill:none;stroke:#6FAE92;stroke-width:.9;stroke-linecap:round;stroke-linejoin:round}
+.bg .glyph{font-weight:700;line-height:1}
+
+.wrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:0 24px}
+header.wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-top:20px;padding-bottom:20px}
+.logo{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:700}
+.logo i{width:40px;height:40px;border-radius:12px;background:var(--accent);display:flex;align-items:center;justify-content:center}
+.badge{font-size:15px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px}
+main.wrap{display:flex;flex-direction:column;gap:24px;padding-bottom:64px}
+section{display:flex;flex-direction:column;gap:20px}
+h1{margin:0;font-size:36px;line-height:1.35}
+h2{margin:0;font-size:22px}
+.lead{margin:12px 0 0;font-size:18px;line-height:1.8;color:var(--muted)}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px}
+
+.drop{background:#fff;border:2px dashed #8FBFA8;border-radius:20px;padding:32px 24px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.drop.over{background:var(--tint)}
+.ico{width:56px;height:56px;border-radius:16px;background:var(--tint);display:flex;align-items:center;justify-content:center}
+.drop strong{font-size:20px}
+.btn{min-height:48px;padding:0 20px;border-radius:12px;border:2px solid var(--accent);background:#fff;color:var(--accent);font-size:17px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
+.btn.solid{background:var(--accent);color:#fff;border-radius:14px;min-height:56px;font-size:20px;border:0}
+.btn.solid[disabled]{opacity:.55;cursor:not-allowed}
+.file-chip{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-size:15px;direction:ltr;max-width:100%}
+.file-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.alert{background:var(--bad);color:var(--badink);border-radius:12px;padding:12px 16px;font-size:16px;line-height:1.7}
+.chips{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center;font-size:15px;color:var(--muted)}
+.chips b{color:var(--accent);background:var(--tint);border-radius:999px;padding:4px 14px}
+
+.plans{display:flex;gap:16px;flex-wrap:wrap}
+.plan{flex:1 1 280px}
+.plan.pro{border:2px solid var(--accent)}
+.price{font-size:32px;font-weight:700}
+.price small{font-size:18px;font-weight:600;color:var(--muted)}
+.deal{background:var(--tint);color:var(--okink);border-radius:12px;padding:8px 14px;font-weight:600;font-size:17px}
+.plan ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:17px;line-height:1.6}
+.plan li{display:flex;align-items:center;gap:10px}
+.plan li svg{flex:none}
+.small{font-size:15px;line-height:1.7;color:var(--muted)}
+hr{border:0;height:1px;background:var(--line);width:100%;margin:0}
+.code-row{display:flex;gap:8px}
+.code-row input{flex:1;min-width:0;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:0 14px;font-size:17px;color:var(--ink);background:#fff;direction:ltr}
+.msg{border-radius:12px;padding:10px 16px;font-size:16px;line-height:1.7}
+.msg.ok{background:var(--ok);color:var(--okink)}
+.msg.bad{background:var(--bad);color:var(--badink)}
+
+/* loading */
+.loading{align-items:center;text-align:center;padding:64px 0}
+.spin{width:56px;height:56px;border-radius:50%;border:6px solid var(--line);border-top-color:var(--accent);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+
+/* result */
+.rtop{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.rtop h1{font-size:20px;direction:ltr;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{flex:1 1 140px;min-height:48px;border-radius:14px;font-size:17px;font-weight:700;color:var(--ink);background:#fff;border:2px solid var(--line)}
+.tab[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.center{align-items:center}
+
+/* the summary document (screen preview and print) */
+.doc{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;width:100%;box-shadow:0 2px 10px rgba(18,51,43,.12)}
+.doc-head{background:var(--accent);color:#fff;padding:22px 24px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.doc-kicker{font-size:14px}
+.doc-title{font-size:28px;font-weight:700;line-height:1.4}
+.doc-body{padding:20px 24px;display:flex;flex-direction:column;gap:12px}
+.doc-body h3{margin:8px 0 0;font-size:19px;color:var(--accent)}
+.doc-points{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.pt{border-radius:10px;padding:10px 14px;font-size:16px;line-height:1.8;display:flex;gap:12px;justify-content:space-between;align-items:flex-start;-webkit-print-color-adjust:exact;print-color-adjust:exact;break-inside:avoid}
+.pt.c0{background:#E3F2EA}.pt.c1{background:#FFF4E0}.pt.c2{background:#FDECDD}
+.pg{flex:none;font-size:13px;font-weight:600;color:var(--okink);background:#fff;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.doc p{margin:0;font-size:16px;line-height:1.9}
+.doc pre{margin:0;background:#12332B;color:#F3F8F4;border-radius:10px;padding:14px 16px;font-size:14px;line-height:1.7;direction:ltr;text-align:left;overflow-x:auto;white-space:pre-wrap;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.doc-foot{margin-top:8px;font-size:13px;color:var(--muted);text-align:center}
+
+/* quiz */
+.q{display:flex;flex-direction:column;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.q:last-of-type{border-bottom:0}
+.q p{margin:0;font-size:18px;line-height:1.8;font-weight:600}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{min-height:50px;padding:10px 16px;border-radius:14px;font-size:17px;font-weight:600;text-align:right;color:var(--ink);border:2px solid var(--line);background:#fff}
+.opt.right{border-color:var(--accent);background:var(--ok)}
+.opt.wrong{border-color:#B42318;background:var(--bad)}
+.fb{font-size:16px;line-height:1.8}
+.score{background:var(--tint);border-radius:14px;padding:14px 18px;font-size:19px;font-weight:700;color:var(--okink)}
+
+/* explainer video */
+.stage{background:#12332B;color:#fff;border-radius:14px;min-height:260px;aspect-ratio:16/9;padding:24px 28px;display:flex;flex-direction:column;justify-content:center;gap:14px;position:relative}
+.st-top{position:absolute;top:14px;left:18px;font-size:13px;color:#BFE1CE}
+.st-title{font-size:30px;font-weight:700;line-height:1.4}
+.st-bullets{margin:0;padding:0 22px 0 0;display:flex;flex-direction:column;gap:8px;font-size:20px;line-height:1.7}
+.sub{margin:0;font-size:17px;line-height:1.9;color:var(--muted);background:var(--bg);border-radius:12px;padding:12px 16px}
+.bar{height:6px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar span{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.ctrls{display:flex;align-items:center;justify-content:center;gap:14px}
+.cbtn{width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center}
+.cbtn.big{width:64px;height:64px;background:var(--accent);border-color:var(--accent)}
+@media (max-width:520px){.st-title{font-size:24px}.st-bullets{font-size:17px}.stage{padding:20px}}
+
+#printDoc{display:none}
+@media print{
+  body>*:not(#printDoc){display:none !important}
+  #printDoc{display:block}
+  body{background:#fff}
+  .doc{box-shadow:none;border:0}
+  @page{margin:12mm}
+}
+@media (max-width:900px){.bg .deco{display:none}}
+@media (max-width:520px){h1{font-size:30px}.wrap{padding:0 16px}}
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+<div style="top:-150px;right:-130px;width:440px;height:440px;border-radius:50%;background:#D3EBDD"></div>
+<div style="top:380px;left:-120px;width:320px;height:320px;border-radius:50%;background:#FBE9BD;opacity:.75"></div>
+<div style="bottom:140px;right:-60px;width:200px;height:200px;border-radius:48px;background:#BFE1CE;transform:rotate(18deg)"></div>
+<div style="bottom:60px;left:38%;width:120px;height:120px;background-image:radial-gradient(#8FBFA8 2.5px,transparent 3px);background-size:20px 20px;opacity:.6"></div>
+<svg class="deco" width="130" height="130" viewBox="0 0 24 24" style="top:100px;right:80px"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>
+<svg class="deco" width="150" height="150" viewBox="0 0 24 24" style="top:285px;right:40px"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+<svg class="deco" width="60" height="60" viewBox="0 0 24 24" style="top:420px;right:120px;fill:#BFE1CE;stroke:none"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg>
+<svg class="deco" width="110" height="110" viewBox="0 0 24 24" style="top:110px;left:70px"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2.4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
+<svg class="deco" width="100" height="100" viewBox="0 0 24 24" style="top:400px;left:70px;stroke:#D9A73A"><path d="M3 21V3l18 18z"/><path d="M7 17v-6l6 6z"/></svg>
+<svg class="deco" width="100" height="100" viewBox="0 0 24 24" style="bottom:340px;left:90px"><path d="M9 3h6"/><path d="M10 3v6L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7.5 15h9"/></svg>
+<div class="deco glyph" style="top:235px;left:110px;font-size:92px;color:#BFE1CE">ع</div>
+<div class="deco glyph" style="bottom:330px;right:70px;font-size:76px;color:#E2B84F;opacity:.9">Aa</div>
+<svg class="deco" width="110" height="110" viewBox="0 0 24 24" style="bottom:170px;right:30px"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M9.5 14l2.5-6 2.5 6M10.4 12h3.2"/></svg>
+<svg width="260" height="260" viewBox="0 0 120 120" style="bottom:20px;left:30px;opacity:.8;stroke:none"><path d="M10 110C8 52 56 8 112 8c2 62-40 104-102 102z" fill="#A8D5BC"/><path d="M12 108C40 76 70 46 100 20" style="stroke:#F3F8F4;stroke-width:2.5;fill:none;stroke-linecap:round"/></svg>
+</div>
+
+<header class="wrap">
+<div class="logo"><i aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 8h8M8 12h5"/></svg></i><span>ذاكرلي</span></div>
+<span class="badge" id="badge">ملف مجاني كل يوم، وفيديو كل أسبوع</span>
+</header>
+
+<main class="wrap">
+
+<section id="upload">
+<div>
+<h1>ارفع المحاضرة، وأنا أذاكرها معاك</h1>
+<p class="lead">هتاخد ملخص PDF شكله حلو تحمّله، وكويز تجرب نفسك بيه. وكل نقطة جنبها رقم الصفحة اللي اتجابت منها.</p>
+</div>
+
+<div class="drop" id="drop">
+<div class="ico" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1B6F54" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
+<strong>اسحب ملف الـ PDF هنا</strong>
+<input type="file" id="file" accept="application/pdf,.pdf" hidden>
+<label class="btn" for="file" id="pick" tabindex="0" role="button">أو اختار ملف من جهازك</label>
+<div class="file-chip" id="chip" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3F5D53" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span id="fname"></span></div>
+</div>
+
+<div class="alert" id="err" role="alert" hidden></div>
+<button type="button" class="btn solid" id="go" disabled>اعملّي الملخص والكويز</button>
+
+<div class="chips"><span>هتاخد:</span><b>ملخص PDF</b><b>كويز</b><b>فيديو شرح</b></div>
+
+<div class="plans-wrap" id="pricing">
+<h2 style="text-align:center;font-size:26px;margin-bottom:16px">الأسعار</h2>
+<div class="plans">
+<div class="card plan">
+<div style="font-size:20px;font-weight:700">مجاني</div>
+<div class="price">٠ <small>جنيه</small></div>
+<ul>
+<li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B6F54" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span>ملف واحد في اليوم، بملخص PDF وكويز</span></li>
+<li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B6F54" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span>فيديو شرح واحد في الأسبوع</span></li>
+</ul>
+</div>
+<div class="card plan pro">
+<div style="font-size:20px;font-weight:700">اشتراك</div>
+<div class="price">٢٠٠ <small>جنيه في الشهر</small></div>
+<div class="deal">أو ٤٠٠ جنيه لـ ٣ شهور</div>
+<ul>
+<li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B6F54" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span>من غير حدود اليوم ولا الأسبوع</span></li>
+</ul>
+<a class="btn solid" style="font-size:18px;min-height:52px" id="wa" href="#" target="_blank" rel="noopener">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.7 7L4 20l1.5-4.1A8 8 0 1 1 20 11.5z"/></svg>
+اشترك عن طريق واتساب</a>
+<div class="small">ابعتلنا على واتساب، وهيجيلك كود تفعيل.</div>
+<hr>
+<label for="code" style="font-size:16px;font-weight:600">عندك كود تفعيل؟</label>
+<div class="code-row">
+<input id="code" type="text" autocomplete="off" placeholder="XXXX-XXXX">
+<button type="button" class="btn" id="activate">فعّل</button>
+</div>
+<div class="msg" id="actmsg" role="status" hidden></div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="loading" class="loading" hidden>
+<div class="spin" aria-hidden="true"></div>
+<div style="font-size:20px;font-weight:700" id="loadmsg" role="status">بقرا الملف...</div>
+<div class="small">ممكن ياخد دقيقة حسب حجم الملف.</div>
+</section>
+
+<section id="result" hidden>
+<div class="rtop">
+<h1 id="rname"></h1>
+<button type="button" class="btn" id="again">ملف جديد</button>
+</div>
+<div class="tabs">
+<button type="button" class="tab" data-tab="pdf" aria-pressed="true">ملخص PDF</button>
+<button type="button" class="tab" data-tab="quiz" aria-pressed="false">الكويز</button>
+<button type="button" class="tab" data-tab="video" aria-pressed="false">فيديو الشرح</button>
+</div>
+
+<div class="card center" id="tab-pdf">
+<div id="docHost" style="width:100%"></div>
+<button type="button" class="btn solid" id="dl" style="width:100%;max-width:340px;font-size:18px;min-height:52px">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 18v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1"/></svg>
+تحميل الملخص PDF</button>
+<div class="small" style="text-align:center">هتفتحلك نافذة الطباعة، اختار "Save as PDF" أو "حفظ كـ PDF".</div>
+</div>
+
+<div class="card" id="tab-quiz" hidden>
+<h2>جرّب نفسك</h2>
+<div id="quizList" style="display:flex;flex-direction:column;gap:18px"></div>
+<div class="score" id="score" role="status" hidden></div>
+</div>
+
+<div class="card" id="tab-video" hidden>
+<h2>فيديو الشرح</h2>
+<div class="alert" id="vErr" role="alert" hidden></div>
+<div id="vStart" style="display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center">
+<p class="lead" style="margin:0">فيديو قصير بيشرح المحاضرة شريحة شريحة، بصوت مصري.</p>
+<button type="button" class="btn solid" id="vGo" style="width:100%;max-width:340px;font-size:18px;min-height:52px">ابدأ الفيديو</button>
+<div class="small">في النسخة المجانية: فيديو واحد في الأسبوع.</div>
+</div>
+<div id="vLoad" class="loading" style="padding:32px 0" hidden><div class="spin" aria-hidden="true"></div><div style="font-size:18px;font-weight:700" role="status">بجهّز الفيديو...</div></div>
+<div id="vPlayer" style="display:flex;flex-direction:column;gap:14px" hidden>
+<div class="stage"><span class="st-top" id="stPage"></span><div class="st-title" id="stTitle"></div><ul class="st-bullets" id="stBullets"></ul></div>
+<p class="sub" id="vsub"></p>
+<div class="bar" aria-hidden="true"><span id="vfill"></span></div>
+<div class="ctrls">
+<button type="button" class="cbtn" id="vprev" aria-label="الشريحة اللي قبلها"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#12332B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+<button type="button" class="cbtn big" id="vplay" aria-label="تشغيل">
+<svg id="icPlay" width="26" height="26" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+<svg id="icPause" width="26" height="26" viewBox="0 0 24 24" fill="#fff" aria-hidden="true" hidden><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+</button>
+<button type="button" class="cbtn" id="vnext" aria-label="الشريحة اللي بعدها"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#12332B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+<span class="small" id="vcount"></span>
+</div>
+</div>
+</div>
+</section>
+
+</main>
+
+<div id="printDoc"></div>
+
+<script>
+const CONFIG = {
+  whatsapp: '20XXXXXXXXXX',   // رقم الواتساب بتاعك بالصيغة الدولية، من غير + (مثلاً 201001234567)
+  freePerDay: 1,
+  maxFileMB: 15,
+};
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+
+const $ = (s) => document.querySelector(s);
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) {
+    if (k == null || k === false) continue;
+    e.append(k.nodeType ? k : document.createTextNode(String(k)));
+  }
+  return e;
+}
+
+/* ---------- usage limits (stored in this browser) ---------- */
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+};
+const today = () => new Date().toISOString().slice(0, 10);
+const isPremium = () => store.get('zk_premium') === '1';
+function usedToday() {
+  try { const u = JSON.parse(store.get('zk_usage') || 'null'); return u && u.date === today() ? u.count : 0; } catch { return 0; }
+}
+const canUse = () => isPremium() || usedToday() < CONFIG.freePerDay;
+const recordUse = () => store.set('zk_usage', JSON.stringify({ date: today(), count: usedToday() + 1 }));
+function refreshBadge() {
+  $('#badge').textContent = isPremium() ? 'اشتراكك مفعّل' : 'ملف مجاني كل يوم، وفيديو كل أسبوع';
+}
+
+/* ---------- views ---------- */
+function show(id) {
+  for (const s of ['upload', 'loading', 'result']) $('#' + s).hidden = s !== id;
+  window.scrollTo(0, 0);
+}
+function showError(msg) {
+  const e = $('#err');
+  e.textContent = msg;
+  e.hidden = !msg;
+}
+
+/* ---------- PDF text extraction (runs in the browser) ---------- */
+function loadScript(src) {
+  return new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = ok; s.onerror = () => no(new Error('script'));
+    document.head.append(s);
+  });
+}
+async function extractText(file) {
+  if (!window.pdfjsLib) {
+    await loadScript(PDFJS + 'pdf.min.js');
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
+  }
+  const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  let out = '';
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const content = await (await pdf.getPage(p)).getTextContent();
+    out += `\n[صفحة ${p}]\n` + content.items.map((i) => i.str).join(' ');
+  }
+  return out.trim();
+}
+
+/* ---------- explainer video ---------- */
+let lastText = '';
+const vid = { slides: [], i: 0, playing: false, token: 0, audio: null, timer: null, serverTts: true };
+const weekKey = () => String(Math.floor(Date.now() / (7 * 86400000)));
+const canVideo = () => isPremium() || store.get('zk_video') !== weekKey();
+const recordVideo = () => store.set('zk_video', weekKey());
+const vShow = (which) => { for (const id of ['vStart', 'vLoad', 'vPlayer']) $('#' + id).hidden = id !== which; };
+const vError = (msg) => { const e = $('#vErr'); e.textContent = msg; e.hidden = !msg; };
+
+function stopAudio() {
+  if (vid.audio) { vid.audio.pause(); vid.audio = null; }
+  clearTimeout(vid.timer);
+  try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch { /* no speech support */ }
+}
+async function serverVoice(text) {
+  if (!vid.serverTts) return null;
+  try {
+    const r = await fetch('/api/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
+    if (!r.ok) { vid.serverTts = false; return null; }
+    return URL.createObjectURL(await r.blob());
+  } catch { vid.serverTts = false; return null; }
+}
+function playUrl(url) {
+  return new Promise((ok) => {
+    const a = new Audio(url);
+    vid.audio = a;
+    a.onended = () => ok(true);
+    a.onerror = () => ok(false);
+    a.play().catch(() => ok(false));
+  });
+}
+function getVoices(ss) {
+  return new Promise((ok) => {
+    const v = ss.getVoices();
+    if (v.length) return ok(v);
+    const t = setTimeout(() => ok(ss.getVoices()), 600);
+    ss.addEventListener('voiceschanged', () => { clearTimeout(t); ok(ss.getVoices()); }, { once: true });
+  });
+}
+async function browserVoice(text) {
+  const ss = window.speechSynthesis;
+  if (!ss || typeof SpeechSynthesisUtterance === 'undefined') return false;
+  const voices = await getVoices(ss);
+  const v = voices.find((x) => x.lang.replace('_', '-') === 'ar-EG') || voices.find((x) => x.lang.toLowerCase().startsWith('ar'));
+  if (!v) return false;
+  return new Promise((ok) => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.voice = v; u.lang = v.lang;
+    u.onend = () => ok(true);
+    u.onerror = () => ok(false);
+    ss.speak(u);
+  });
+}
+const wait = (ms) => new Promise((ok) => { vid.timer = setTimeout(ok, ms); });
+
+function renderSlide() {
+  const s = vid.slides[vid.i];
+  $('#stTitle').textContent = s.title;
+  $('#stBullets').replaceChildren(...s.bullets.map((b) => h('li', { text: b })));
+  $('#stPage').textContent = s.page ? 'صفحة ' + s.page : '';
+  $('#vsub').textContent = s.narration;
+  $('#vfill').style.width = ((vid.i + 1) / vid.slides.length * 100) + '%';
+  $('#vcount').textContent = `${vid.i + 1} / ${vid.slides.length}`;
+}
+function updateCtrls() {
+  $('#vplay').setAttribute('aria-label', vid.playing ? 'إيقاف مؤقت' : 'تشغيل');
+  $('#icPlay').hidden = vid.playing;
+  $('#icPause').hidden = !vid.playing;
+}
+async function playSlide(i) {
+  const token = ++vid.token;
+  stopAudio();
+  vid.i = Math.max(0, Math.min(i, vid.slides.length - 1));
+  vid.playing = true;
+  renderSlide();
+  updateCtrls();
+  const text = vid.slides[vid.i].narration;
+  let spoke = false;
+  const url = await serverVoice(text);
+  if (token !== vid.token) return;
+  if (url) spoke = await playUrl(url);
+  if (token !== vid.token) return;
+  if (!spoke) spoke = await browserVoice(text);
+  if (token !== vid.token) return;
+  // no voice available on this device: give the student time to read the subtitle
+  await wait(spoke ? 500 : Math.max(4000, text.length * 65));
+  if (token !== vid.token) return;
+  if (vid.i + 1 < vid.slides.length) playSlide(vid.i + 1);
+  else { vid.playing = false; updateCtrls(); }
+}
+function pauseVideo() {
+  if (!vid.playing) return;
+  vid.token++;
+  stopAudio();
+  vid.playing = false;
+  updateCtrls();
+}
+function resetVideo() {
+  vid.token++;
+  stopAudio();
+  vid.playing = false;
+  vid.slides = [];
+  updateCtrls();
+  vShow('vStart');
+  vError('');
+}
+async function startVideo() {
+  vError('');
+  if (!lastText) return vError('ارفع ملف الأول.');
+  if (!canVideo()) return vError('خلصت الفيديو المجاني بتاع الأسبوع ده. فعّل الاشتراك، أو استنى الأسبوع الجاي.');
+  vShow('vLoad');
+  try {
+    const res = await fetch('/api/video', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: lastText }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !Array.isArray(data.slides)) throw new Error(data.error || 'حصلت مشكلة، جرّب تاني.');
+    recordVideo();
+    vid.slides = data.slides;
+    vid.serverTts = true;
+    vShow('vPlayer');
+    playSlide(0);
+  } catch (e) {
+    vShow('vStart');
+    vError(e && e.message && /[؀-ۿ]/.test(e.message) ? e.message : 'حصلت مشكلة، جرّب تاني.');
+  }
+}
+
+/* ---------- rendering the results ---------- */
+function buildDoc(d) {
+  const paras = (d.explanation || '').split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
+  return h('article', { class: 'doc' },
+    h('div', { class: 'doc-head' },
+      h('div', { class: 'doc-kicker', text: 'ملخص المحاضرة' }),
+      h('div', { class: 'doc-title', text: d.title })),
+    h('div', { class: 'doc-body' },
+      h('h3', { text: 'الملخص' }),
+      h('ul', { class: 'doc-points' }, d.summary.map((p, i) =>
+        h('li', { class: 'pt c' + (i % 3) },
+          h('span', { text: p.text }),
+          p.page ? h('span', { class: 'pg', text: 'صفحة ' + p.page }) : null))),
+      paras.length ? h('h3', { text: 'الشرح' }) : null,
+      paras.map((t) => h('p', { text: t })),
+      d.example && (d.example.text || d.example.code) ? h('h3', { text: 'مثال' }) : null,
+      d.example && d.example.text ? h('p', { text: d.example.text }) : null,
+      d.example && d.example.code ? h('pre', { text: d.example.code }) : null,
+      h('div', { class: 'doc-foot', text: 'ذاكرلي' })));
+}
+
+function renderQuiz(quiz) {
+  const list = $('#quizList');
+  const scoreBox = $('#score');
+  list.replaceChildren();
+  scoreBox.hidden = true;
+  let answered = 0, correct = 0;
+  quiz.forEach((q) => {
+    const fb = h('div', { class: 'fb', role: 'status' });
+    const box = h('div', { class: 'opts' });
+    q.options.forEach((label, i) => {
+      const b = h('button', { type: 'button', class: 'opt', text: label });
+      b.addEventListener('click', () => {
+        if (box.dataset.done) return;
+        box.dataset.done = '1';
+        answered++;
+        const ok = i === q.answer;
+        if (ok) correct++;
+        b.classList.add(ok ? 'right' : 'wrong');
+        if (!ok) box.children[q.answer].classList.add('right');
+        fb.className = 'fb msg ' + (ok ? 'ok' : 'bad');
+        fb.textContent = (ok ? 'صح! ' : 'لسه. ') + (q.why || '');
+        if (answered === quiz.length) {
+          scoreBox.textContent = `نتيجتك ${correct} من ${quiz.length}`;
+          scoreBox.hidden = false;
+        }
+      });
+      box.append(b);
+    });
+    list.append(h('div', { class: 'q' }, h('p', { text: q.question }), box, fb));
+  });
+}
+
+function selectTab(name) {
+  if (name !== 'video') pauseVideo();
+  document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.tab === name)));
+  for (const n of ['pdf', 'quiz', 'video']) $('#tab-' + n).hidden = n !== name;
+}
+
+function renderResult(data, fileName) {
+  $('#rname').textContent = fileName;
+  $('#docHost').replaceChildren(buildDoc(data));
+  $('#printDoc').replaceChildren(buildDoc(data));
+  renderQuiz(data.quiz);
+  resetVideo();
+  selectTab('pdf');
+  show('result');
+}
+window.renderResult = renderResult; // handy for testing
+
+/* ---------- main flow ---------- */
+let chosen = null;
+function choose(file) {
+  showError('');
+  chosen = null;
+  $('#go').disabled = true;
+  $('#chip').hidden = true;
+  if (!file) return;
+  if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') return showError('الملف لازم يكون PDF.');
+  if (file.size > CONFIG.maxFileMB * 1024 * 1024) return showError(`الملف كبير، الحد الأقصى ${CONFIG.maxFileMB} ميجا.`);
+  chosen = file;
+  $('#fname').textContent = file.name;
+  $('#chip').hidden = false;
+  $('#go').disabled = false;
+}
+
+async function run() {
+  if (!chosen) return;
+  if (!canUse()) {
+    showError('خلصت الملف المجاني النهارده. ارجع بكرة، أو فعّل الاشتراك من تحت.');
+    $('#pricing').scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
+  showError('');
+  show('loading');
+  $('#loadmsg').textContent = 'بقرا الملف...';
+  try {
+    const text = await extractText(chosen);
+    if (text.replace(/\[صفحة \d+\]/g, '').trim().length < 200) throw new Error('الملف شكله صور مش نص، جرّب ملف تاني.');
+    lastText = text;
+    $('#loadmsg').textContent = 'بلخّص وبجهّز الكويز...';
+    const res = await fetch('/api/study', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'حصلت مشكلة، جرّب تاني.');
+    recordUse();
+    renderResult(data, chosen.name);
+  } catch (e) {
+    show('upload');
+    showError(e && e.message && /[؀-ۿ]/.test(e.message) ? e.message : 'مقدرتش أقرا الملف، جرّب ملف تاني.');
+  }
+}
+
+async function activate() {
+  const box = $('#actmsg');
+  const code = $('#code').value.trim();
+  const say = (ok, t) => { box.hidden = false; box.className = 'msg ' + (ok ? 'ok' : 'bad'); box.textContent = t; };
+  if (!code) return say(false, 'اكتب الكود الأول.');
+  try {
+    const res = await fetch('/api/activate', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ code }),
+    });
+    if (!res.ok) return say(false, 'الكود غلط. اتأكد منه وجرّب تاني.');
+    store.set('zk_premium', '1');
+    refreshBadge();
+    say(true, 'اتفعّل اشتراكك. مذاكرة موفقة!');
+  } catch {
+    say(false, 'مفيش اتصال، جرّب تاني.');
+  }
+}
+
+/* ---------- wiring ---------- */
+$('#wa').href = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('عايز أشترك في ذاكرلي')}`;
+$('#file').addEventListener('change', (e) => choose(e.target.files[0]));
+$('#pick').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } });
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', (e) => choose(e.dataTransfer.files[0]));
+$('#go').addEventListener('click', run);
+$('#activate').addEventListener('click', activate);
+$('#again').addEventListener('click', () => { choose(null); $('#file').value = ''; show('upload'); });
+document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => selectTab(t.dataset.tab)));
+$('#dl').addEventListener('click', () => window.print());
+$('#vGo').addEventListener('click', startVideo);
+$('#vplay').addEventListener('click', () => { if (vid.playing) pauseVideo(); else playSlide(vid.i); });
+$('#vprev').addEventListener('click', () => playSlide(vid.i - 1));
+$('#vnext').addEventListener('click', () => playSlide(vid.i + 1));
+refreshBadge();
+</script>
+</body>
+</html>
