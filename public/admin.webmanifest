@@ -1,0 +1,27 @@
+{
+ "id": "/admin.html",
+ "name": "تحكم ذاكرلي",
+ "short_name": "تحكم ذاكرلي",
+ "description": "لوحة تحكم ذاكرلي: الزوار والأكواد والمشتركين",
+ "start_url": "/admin.html",
+ "scope": "/admin.html",
+ "display": "standalone",
+ "dir": "rtl",
+ "lang": "ar",
+ "background_color": "#F3F8F4",
+ "theme_color": "#12332B",
+ "icons": [
+  {
+   "src": "/admin-icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "/admin-icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="/admin.webmanifest">
+<meta name="theme-color" content="#12332B">
+<link rel="icon" type="image/png" href="/admin-icon-192.png">
+<link rel="apple-touch-icon" href="/admin-icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="تحكم ذاكرلي">
 <title>لوحة تحكم ذاكرلي</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
 <style>
@@ -184,6 +190,14 @@ $('#logout').addEventListener('click', () => { try { sessionStorage.removeItem('
 $('#create').addEventListener('click', create);
 $('#rate').addEventListener('change', () => load().catch(() => {}));
 if (key) load().catch(() => { $('#login').hidden = false; });
+</script>
+<button id="installBtn" hidden style="position:fixed;bottom:16px;left:16px;right:16px;max-width:420px;margin:auto;z-index:50;padding:14px 18px;border:0;border-radius:999px;background:#12332B;color:#fff;font:700 17px Cairo,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3);cursor:pointer">📲 ثبّت لوحة التحكم كتطبيق</button>
+<script>
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}
+(function(){var dp,b=document.getElementById('installBtn');
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;b.hidden=false});
+b.addEventListener('click',function(){if(!dp)return;b.hidden=true;dp.prompt();dp.userChoice.finally(function(){dp=null})});
+addEventListener('appinstalled',function(){b.hidden=true});})();
 </script>
 </body>
 </html>
