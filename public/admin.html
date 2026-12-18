@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>لوحة تحكم ذاكرلي</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F8F4;--ink:#12332B;--muted:#3F5D53;--accent:#1B6F54;--tint:#E3F2EA;--line:#CFE3D8;--bad:#FDECEA;--badink:#8C1D13}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Cairo',system-ui,sans-serif}
+button,input,select{font-family:inherit;font-size:16px}
+[hidden]{display:none !important}
+.wrap{max-width:1000px;margin:0 auto;padding:20px}
+h1{margin:0 0 4px;font-size:28px}
+h2{margin:0 0 10px;font-size:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--accent);background:#fff;color:var(--accent);font-weight:700;cursor:pointer}
+.btn.solid{background:var(--accent);color:#fff;border:0}
+.btn.red{border-color:#B42318;color:#B42318;min-height:34px;padding:0 10px;font-size:14px}
+input,select{min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:#fff;color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.stat{background:var(--tint);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-size:28px;font-weight:800;line-height:1.2}
+.stat span{font-size:14px;color:var(--muted)}
+.chart{display:flex;align-items:flex-end;gap:4px;height:150px;border-bottom:2px solid var(--line);padding-top:10px;direction:ltr}
+.chart div{flex:1;background:linear-gradient(180deg,#2E8B6C,#1B6F54);border-radius:6px 6px 0 0;min-height:2px;position:relative}
+.chart div:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:12px;padding:2px 8px;border-radius:6px;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:right;white-space:nowrap}
+th{color:var(--muted);font-weight:700}
+.scroll{overflow-x:auto}
+.code{font-weight:800;direction:ltr;unicode-bidi:isolate;letter-spacing:.5px}
+.pill{border-radius:999px;padding:1px 10px;font-size:13px;font-weight:700}
+.p-on{background:#DDF3E6;color:#0E5A41}.p-new{background:#FFF1CF;color:#8A5A00}.p-off{background:#EEE;color:#666}.p-x{background:var(--bad);color:var(--badink)}
+.msg{border-radius:12px;padding:10px 14px;margin-top:10px;line-height:1.8}
+.ok{background:#DDF3E6;color:#0E5A41}.err{background:var(--bad);color:var(--badink)}
+.check li{margin:4px 0}
+.small{font-size:14px;color:var(--muted);line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>لوحة تحكم ذاكرلي 🔐</h1>
+<p class="small">الصفحة دي ليك إنت بس. محدش يقدر يفتحها من غير الباسورد اللي حاطه في Cloudflare.</p>
+
+<div class="card" id="login">
+<h2>ادخل</h2>
+<div class="row"><input type="password" id="pass" placeholder="ADMIN_PASSWORD" autocomplete="current-password" style="flex:1;min-width:200px"><button class="btn solid" id="enter">دخول</button></div>
+<div class="msg err" id="loginErr" hidden></div>
+</div>
+
+<div id="panel" hidden>
+<div class="row" style="justify-content:space-between;margin-bottom:12px">
+<div class="small" id="updated"></div>
+<div class="row"><button class="btn" id="refresh">تحديث</button><button class="btn" id="logout">خروج</button></div>
+</div>
+
+<div class="card">
+<h2>النهارده</h2>
+<div class="grid" id="today"></div>
+</div>
+
+<div class="card">
+<h2>آخر ٣٠ يوم</h2>
+<div class="grid" id="month"></div>
+<h3 style="margin:16px 0 6px;font-size:16px">الزوار كل يوم</h3>
+<div class="chart" id="chart"></div>
+<div class="scroll" style="margin-top:14px"><table id="days"></table></div>
+<p class="small">التكلفة تقديرية من عدد الـ tokens. الرقم الحقيقي في Claude Console → Usage. سعر الدولار: <input id="rate" type="number" value="50" style="width:80px;min-height:34px"> جنيه</p>
+</div>
+
+<div class="card">
+<h2>اعمل كود اشتراك جديد</h2>
+<div class="row">
+<select id="cdays"><option value="30">شهر (٣٥٠ جنيه)</option><option value="90">٣ شهور (٩٠٠ جنيه)</option><option value="7">أسبوع تجربة</option></select>
+<input id="cnote" placeholder="اسم الطالب أو ملاحظة" maxlength="80" style="flex:1;min-width:160px">
+<input id="cphone" placeholder="رقم واتساب الطالب (اختياري)" inputmode="tel" style="width:210px">
+<button class="btn solid" id="create">اعمل كود</button>
+</div>
+<div class="msg ok" id="created" hidden></div>
+</div>
+
+<div class="card">
+<h2>الأكواد</h2>
+<div class="scroll"><table id="codes"></table></div>
+</div>
+
+<div class="card">
+<h2>حالة الإعدادات</h2>
+<ul class="check" id="config"></ul>
+</div>
+</div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const AR = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+let key = '';
+try { key = sessionStorage.getItem('zk_admin') || ''; } catch { /* private */ }
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v != null) e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null) e.append(k.nodeType ? k : document.createTextNode(String(k)));
+  return e;
+}
+async function api(body) {
+  const r = await fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-key': key }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(d.error || 'حصلت مشكلة'), { status: r.status });
+  return d;
+}
+const egp = (micro) => (micro || 0) / 1e6 * (parseFloat($('#rate').value) || 50);
+const fmtMoney = (micro) => `${AR(egp(micro).toFixed(1))} ج ($${((micro || 0) / 1e6).toFixed(2)})`;
+const statBox = (n, label) => h('div', { class: 'stat' }, h('b', { text: n }), h('span', { text: label }));
+const SUM = (days, k) => days.reduce((a, d) => a + (d[k] || 0), 0);
+
+async function load() {
+  const [s, c] = await Promise.all([api({ action: 'stats' }), api({ action: 'codes' })]);
+  $('#login').hidden = true; $('#panel').hidden = false;
+  const t = s.days[0];
+  const active = c.codes.filter((x) => x.state === 'شغال').length;
+  $('#today').replaceChildren(
+    statBox(AR(t.visitors || 0), 'زائر'), statBox(AR(t.newVisitors || 0), 'زائر جديد'),
+    statBox(AR(t.files || 0), 'ملف اتلخّص'), statBox(AR(t.videos || 0), 'فيديو'),
+    statBox(AR(t.audioPieces || 0), 'جزء تسجيل (٤٥ ثانية)'), statBox(AR(t.activations || 0), 'كود اتفعّل'),
+    statBox(fmtMoney(t.costMicro), 'تكلفة الـ AI'), statBox(AR(t.aiErrors || 0), 'أخطاء AI'));
+  const d = s.days;
+  $('#month').replaceChildren(
+    statBox(AR(SUM(d, 'visitors')), 'زيارة'), statBox(AR(SUM(d, 'newVisitors')), 'زائر جديد'),
+    statBox(AR(SUM(d, 'files')), 'ملف'), statBox(AR(SUM(d, 'videos')), 'فيديو'),
+    statBox(AR(active), 'مشترك شغال دلوقتي'), statBox(fmtMoney(SUM(d, 'costMicro')), 'تكلفة الـ AI'));
+  const rev = [...d].reverse(), max = Math.max(1, ...rev.map((x) => x.visitors || 0));
+  $('#chart').replaceChildren(...rev.map((x) => h('div', { style: `height:${((x.visitors || 0) / max) * 100}%`, 'data-t': `${x.day}: ${x.visitors || 0}` })));
+  $('#days').replaceChildren(h('tr', {}, ['اليوم', 'زوار', 'جداد', 'ملفات (مجاني/مشترك)', 'فيديو', 'تسجيلات', 'تفعيل', 'تكلفة'].map((x) => h('th', { text: x }))),
+    ...d.filter((x) => Object.keys(x).length > 1).map((x) => h('tr', {}, h('td', { text: x.day }), h('td', { text: AR(x.visitors || 0) }), h('td', { text: AR(x.newVisitors || 0) }),
+      h('td', { text: `${AR(x.files || 0)} (${AR(x.filesFree || 0)}/${AR(x.filesPaid || 0)})` }), h('td', { text: AR(x.videos || 0) }), h('td', { text: AR(x.audioPieces || 0) }), h('td', { text: AR(x.activations || 0) }), h('td', { text: fmtMoney(x.costMicro) }))));
+  const pill = { 'شغال': 'p-on', 'لسه متفعّلش': 'p-new', 'خلص': 'p-off', 'ملغي': 'p-x' };
+  $('#codes').replaceChildren(h('tr', {}, ['الكود', 'الحالة', 'ملاحظة', 'المدة', 'اتفعّل', 'لحد', 'أجهزة', 'النهارده', ''].map((x) => h('th', { text: x }))),
+    ...c.codes.map((x) => h('tr', {}, h('td', { class: 'code', text: x.code }), h('td', {}, h('span', { class: 'pill ' + (pill[x.state] || 'p-off'), text: x.state })),
+      h('td', { text: x.note }), h('td', { text: AR(x.days) + ' يوم' }), h('td', { text: x.activated || '—' }), h('td', { text: x.until || '—' }),
+      h('td', { text: AR(x.devices) }), h('td', { text: `${AR(x.filesToday)} ملف · ${AR(x.videosToday)} فيديو` }),
+      h('td', {}, x.from === 'لوحة التحكم' && x.state !== 'ملغي' ? h('button', { class: 'btn red', text: 'إلغاء', onclick: () => revoke(x.code) }) : null))));
+  const cf = s.config;
+  const li = (ok, t) => h('li', { text: (ok ? '✅ ' : '❌ ') + t });
+  $('#config').replaceChildren(li(cf.apiKey, 'مفتاح Claude (ANTHROPIC_API_KEY)'), li(cf.tokenSecret, 'TOKEN_SECRET'), li(true, 'التخزين USAGE متربط'),
+    li(cf.audio, 'التسجيلات الصوتية (Workers AI binding اسمه AI)'), li(cf.voice, 'صوت مصري طبيعي (Azure) — اختياري'),
+    h('li', { text: `🤖 الموديل: ${cf.model} · المشترك: ${cf.limits.premFiles} ملفات و${cf.limits.premVideos} فيديو في اليوم · المجاني: ${cf.limits.freeFiles} ملف و${cf.limits.freeVideos} فيديو في الأسبوع` }));
+  $('#updated').textContent = 'آخر تحديث: ' + new Date().toLocaleTimeString('ar-EG');
+}
+async function revoke(code) {
+  if (!confirm(`تلغي الكود ${code}؟ الطالب هيقف عنده الاشتراك فوراً.`)) return;
+  try { await api({ action: 'revoke', code }); await load(); } catch (e) { alert(e.message); }
+}
+async function create() {
+  const box = $('#created');
+  try {
+    const r = await api({ action: 'create', days: $('#cdays').value, note: $('#cnote').value });
+    const msg = `أهلاً! ده كود اشتراكك في ذاكرلي: ${r.code}\nصالح لمدة ${r.days} يوم من أول ما تفعّله.\nادخل على ${location.origin} وانزل لـ "هيجيلك كود، اكتبه هنا" واكتبه ودوس فعّل. مذاكرة موفقة!`;
+    const phone = $('#cphone').value.replace(/\D/g, '').replace(/^0/, '20');
+    box.replaceChildren(h('div', {}, 'الكود: ', h('b', { class: 'code', text: r.code })),
+      h('div', { class: 'row', style: 'margin-top:8px' },
+        h('button', { class: 'btn', text: 'نسخ الرسالة', onclick: () => navigator.clipboard.writeText(msg).then(() => alert('اتنسخت')) }),
+        h('a', { class: 'btn solid', style: 'display:inline-flex;align-items:center;text-decoration:none', target: '_blank', rel: 'noopener', href: `https://wa.me/${phone.length >= 11 ? phone : ''}?text=${encodeURIComponent(msg)}`, text: 'ابعتها على واتساب' })));
+    box.hidden = false;
+    $('#cnote').value = ''; $('#cphone').value = '';
+    load();
+  } catch (e) { box.hidden = false; box.className = 'msg err'; box.textContent = e.message; }
+}
+async function enter() {
+  key = $('#pass').value;
+  try { await load(); try { sessionStorage.setItem('zk_admin', key); } catch { /* private */ } }
+  catch (e) { const b = $('#loginErr'); b.hidden = false; b.textContent = e.message; }
+}
+$('#enter').addEventListener('click', enter);
+$('#pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') enter(); });
+$('#refresh').addEventListener('click', () => load().catch((e) => alert(e.message)));
+$('#logout').addEventListener('click', () => { try { sessionStorage.removeItem('zk_admin'); } catch { /* */ } location.reload(); });
+$('#create').addEventListener('click', create);
+$('#rate').addEventListener('change', () => load().catch(() => {}));
+if (key) load().catch(() => { $('#login').hidden = false; });
+</script>
+</body>
+</html>

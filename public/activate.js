@@ -1,9 +1,9 @@
 // Cloudflare Pages Function: POST /api/activate
-// Checks a subscription code against the ACTIVATION_CODES secret ("CODE" or "CODE:days", comma separated).
+// Checks a subscription code (from the owner's dashboard, or the ACTIVATION_CODES secret).
 // The first activation starts the clock. A code can be used on a few devices only, and expires after its days.
 // On success the server returns a signed token that the website sends with every request.
 
-import { json, parseCodes, codeId, signToken, limits, getCount, bump, sameOriginOk, dateOf } from '../_shared.js';
+import { json, findCode, codeId, signToken, limits, getCount, bump, sameOriginOk, dateOf, stat } from '../_shared.js';
 
 export async function onRequestPost({ request, env }) {
   const kv = env.USAGE;
@@ -19,11 +19,11 @@ export async function onRequestPost({ request, env }) {
 
   let code = '';
   try {
-    code = String((await request.json()).code || '').trim().toLowerCase();
+    code = String((await request.json()).code || '').trim().toLowerCase().slice(0, 40);
   } catch {
     // empty
   }
-  const entry = code ? parseCodes(env).find((c) => c.code === code) : null;
+  const entry = await findCode(env, code);
   if (!entry) return json({ error: 'الكود غلط. اتأكد منه وجرّب تاني.' }, 400);
 
   const id = await codeId(env, entry.code);
@@ -35,12 +35,15 @@ export async function onRequestPost({ request, env }) {
   } catch {
     rec = null;
   }
+  const first = !rec;
   if (!rec) rec = { first: now, acts: 0 };
   const exp = rec.first + entry.days * 86400;
   if (now >= exp) return json({ error: 'الكود ده خلصت مدته.' }, 400);
   if (rec.acts >= limits(env).codeActivations) return json({ error: 'الكود ده اتفعّل على أجهزة كتير. كلّمنا على الواتساب.' }, 400);
   rec.acts += 1;
+  rec.last = now;
   await kv.put(key, JSON.stringify(rec));
+  if (first) await stat(env, { activations: 1 });
 
   const token = await signToken(env, { c: id, exp });
   return json({ ok: true, token, until: dateOf(exp) });
