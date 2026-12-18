@@ -128,6 +128,12 @@ hr{border:0;height:1px;background:var(--line);width:100%;margin:0}
 @media (max-width:900px){.bg .deco{display:none}}
 @media (max-width:520px){h1{font-size:30px}.wrap{padding:0 16px}}
 </style>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1B6F54">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ذاكرلي">
 </head>
 <body>
 
@@ -150,7 +156,7 @@ hr{border:0;height:1px;background:var(--line);width:100%;margin:0}
 
 <header class="wrap">
 <div class="logo"><i aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 8h8M8 12h5"/></svg></i><span>ذاكرلي</span></div>
-<span class="badge" id="badge">ملف مجاني كل يوم، وفيديو كل أسبوع</span>
+<span class="badge" id="badge">ملف وكويز وفيديو مجاناً كل أسبوع</span>
 </header>
 
 <main class="wrap">
@@ -181,16 +187,16 @@ hr{border:0;height:1px;background:var(--line);width:100%;margin:0}
 <div style="font-size:20px;font-weight:700">مجاني</div>
 <div class="price">٠ <small>جنيه</small></div>
 <ul>
-<li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B6F54" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span>ملف واحد في اليوم، بملخص PDF وكويز</span></li>
+<li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B6F54" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span>ملف واحد في الأسبوع، بملخص PDF وكويز</span></li>
 <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B6F54" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span>فيديو شرح واحد في الأسبوع</span></li>
 </ul>
 </div>
 <div class="card plan pro">
 <div style="font-size:20px;font-weight:700">اشتراك</div>
-<div class="price">٢٠٠ <small>جنيه في الشهر</small></div>
-<div class="deal">أو ٤٠٠ جنيه لـ ٣ شهور</div>
+<div class="price">٣٠٠ <small>جنيه في الشهر</small></div>
+<div class="deal">أو ٧٠٠ جنيه لـ ٣ شهور (وفّر ٢٠٠)</div>
 <ul>
-<li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B6F54" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span>من غير حدود اليوم ولا الأسبوع</span></li>
+<li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B6F54" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span>حتى ١٠ ملفات و٥ فيديوهات في اليوم</span></li>
 </ul>
 <a class="btn solid" style="font-size:18px;min-height:52px" id="wa" href="#" target="_blank" rel="noopener">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.7 7L4 20l1.5-4.1A8 8 0 1 1 20 11.5z"/></svg>
@@ -272,7 +278,6 @@ hr{border:0;height:1px;background:var(--line);width:100%;margin:0}
 <script>
 const CONFIG = {
   whatsapp: '201005342745',   // رقم الواتساب بتاعك بالصيغة الدولية، من غير + (مثلاً 201001234567)
-  freePerDay: 1,
   maxFileMB: 15,
 };
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
@@ -293,20 +298,42 @@ function h(tag, props, ...kids) {
   return e;
 }
 
-/* ---------- usage limits (stored in this browser) ---------- */
+/* ---------- subscription (the server enforces every limit; the browser only keeps the signed token) ---------- */
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
 };
-const today = () => new Date().toISOString().slice(0, 10);
-const isPremium = () => store.get('zk_premium') === '1';
-function usedToday() {
-  try { const u = JSON.parse(store.get('zk_usage') || 'null'); return u && u.date === today() ? u.count : 0; } catch { return 0; }
+const getToken = () => store.get('zk_token') || '';
+function authHeaders(extra) {
+  const hd = Object.assign({}, extra);
+  const t = getToken();
+  if (t) hd['x-zk-token'] = t;
+  return hd;
 }
-const canUse = () => isPremium() || usedToday() < CONFIG.freePerDay;
-const recordUse = () => store.set('zk_usage', JSON.stringify({ date: today(), count: usedToday() + 1 }));
+const apiPost = (path, body) =>
+  fetch(path, { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(body) });
+
+let status = null;
+async function loadStatus() {
+  try {
+    const r = await fetch('/api/status', { headers: authHeaders() });
+    status = r.ok ? await r.json() : null;
+    if (status && status.expired) store.set('zk_token', '');
+  } catch { status = null; }
+  refreshBadge();
+}
 function refreshBadge() {
-  $('#badge').textContent = isPremium() ? 'اشتراكك مفعّل' : 'ملف مجاني كل يوم، وفيديو كل أسبوع';
+  const b = $('#badge');
+  if (status && status.premium) b.textContent = 'اشتراكك مفعّل' + (status.until ? ' لحد ' + status.until : '');
+  else if (status && status.expired) b.textContent = 'اشتراكك خلص. فعّل كود جديد';
+  else b.textContent = 'ملف وكويز وفيديو مجاناً كل أسبوع';
+}
+// Turns a failed API answer into an Error whose message is shown to the student.
+function apiError(res, data) {
+  if (data && data.expired) { store.set('zk_token', ''); loadStatus(); }
+  const e = new Error((data && data.error) || 'حصلت مشكلة، جرّب تاني.');
+  e.limit = !!(data && (data.limit || data.expired));
+  return e;
 }
 
 /* ---------- views ---------- */
@@ -345,9 +372,6 @@ async function extractText(file) {
 /* ---------- explainer video ---------- */
 let lastText = '';
 const vid = { slides: [], i: 0, playing: false, token: 0, audio: null, timer: null, serverTts: true };
-const weekKey = () => String(Math.floor(Date.now() / (7 * 86400000)));
-const canVideo = () => isPremium() || store.get('zk_video') !== weekKey();
-const recordVideo = () => store.set('zk_video', weekKey());
 const vShow = (which) => { for (const id of ['vStart', 'vLoad', 'vPlayer']) $('#' + id).hidden = id !== which; };
 const vError = (msg) => { const e = $('#vErr'); e.textContent = msg; e.hidden = !msg; };
 
@@ -359,7 +383,7 @@ function stopAudio() {
 async function serverVoice(text) {
   if (!vid.serverTts) return null;
   try {
-    const r = await fetch('/api/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
+    const r = await apiPost('/api/tts', { text });
     if (!r.ok) { vid.serverTts = false; return null; }
     return URL.createObjectURL(await r.blob());
   } catch { vid.serverTts = false; return null; }
@@ -451,13 +475,12 @@ function resetVideo() {
 async function startVideo() {
   vError('');
   if (!lastText) return vError('ارفع ملف الأول.');
-  if (!canVideo()) return vError('خلصت الفيديو المجاني بتاع الأسبوع ده. فعّل الاشتراك، أو استنى الأسبوع الجاي.');
   vShow('vLoad');
   try {
-    const res = await fetch('/api/video', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: lastText }) });
+    const res = await apiPost('/api/video', { text: lastText });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !Array.isArray(data.slides)) throw new Error(data.error || 'حصلت مشكلة، جرّب تاني.');
-    recordVideo();
+    if (!res.ok) throw apiError(res, data);
+    if (!Array.isArray(data.slides)) throw new Error('حصلت مشكلة، جرّب تاني.');
     vid.slides = data.slides;
     vid.serverTts = true;
     vShow('vPlayer');
@@ -465,6 +488,7 @@ async function startVideo() {
   } catch (e) {
     vShow('vStart');
     vError(e && e.message && /[؀-ۿ]/.test(e.message) ? e.message : 'حصلت مشكلة، جرّب تاني.');
+    if (e && e.limit) $('#pricing').scrollIntoView({ behavior: 'smooth' });
   }
 }
 
@@ -556,11 +580,6 @@ function choose(file) {
 
 async function run() {
   if (!chosen) return;
-  if (!canUse()) {
-    showError('خلصت الملف المجاني النهارده. ارجع بكرة، أو فعّل الاشتراك من تحت.');
-    $('#pricing').scrollIntoView({ behavior: 'smooth' });
-    return;
-  }
   showError('');
   show('loading');
   $('#loadmsg').textContent = 'بقرا الملف...';
@@ -569,18 +588,14 @@ async function run() {
     if (text.replace(/\[صفحة \d+\]/g, '').trim().length < 200) throw new Error('الملف شكله صور مش نص، جرّب ملف تاني.');
     lastText = text;
     $('#loadmsg').textContent = 'بلخّص وبجهّز الكويز...';
-    const res = await fetch('/api/study', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text }),
-    });
+    const res = await apiPost('/api/study', { text });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'حصلت مشكلة، جرّب تاني.');
-    recordUse();
+    if (!res.ok) throw apiError(res, data);
     renderResult(data, chosen.name);
   } catch (e) {
     show('upload');
     showError(e && e.message && /[؀-ۿ]/.test(e.message) ? e.message : 'مقدرتش أقرا الملف، جرّب ملف تاني.');
+    if (e && e.limit) $('#pricing').scrollIntoView({ behavior: 'smooth' });
   }
 }
 
@@ -590,15 +605,12 @@ async function activate() {
   const say = (ok, t) => { box.hidden = false; box.className = 'msg ' + (ok ? 'ok' : 'bad'); box.textContent = t; };
   if (!code) return say(false, 'اكتب الكود الأول.');
   try {
-    const res = await fetch('/api/activate', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ code }),
-    });
-    if (!res.ok) return say(false, 'الكود غلط. اتأكد منه وجرّب تاني.');
-    store.set('zk_premium', '1');
-    refreshBadge();
-    say(true, 'اتفعّل اشتراكك. مذاكرة موفقة!');
+    const res = await apiPost('/api/activate', { code });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.token) return say(false, data.error || 'الكود غلط. اتأكد منه وجرّب تاني.');
+    store.set('zk_token', data.token);
+    await loadStatus();
+    say(true, 'اتفعّل اشتراكك' + (data.until ? ' لحد ' + data.until : '') + '. مذاكرة موفقة!');
   } catch {
     say(false, 'مفيش اتصال، جرّب تاني.');
   }
@@ -622,6 +634,15 @@ $('#vplay').addEventListener('click', () => { if (vid.playing) pauseVideo(); els
 $('#vprev').addEventListener('click', () => playSlide(vid.i - 1));
 $('#vnext').addEventListener('click', () => playSlide(vid.i + 1));
 refreshBadge();
+loadStatus();
+</script>
+<button id="installBtn" hidden style="position:fixed;bottom:16px;left:16px;right:16px;max-width:420px;margin:auto;z-index:50;padding:14px 18px;border:0;border-radius:999px;background:#1B6F54;color:#fff;font:700 17px Cairo,sans-serif;box-shadow:0 10px 30px rgba(18,51,43,.3);cursor:pointer">📲 ثبّت ذاكرلي كتطبيق</button>
+<script>
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}
+(function(){var dp,b=document.getElementById('installBtn');
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;try{if(localStorage.getItem('zk_noinst'))return}catch(_){}b.hidden=false});
+b.addEventListener('click',function(){if(!dp)return;b.hidden=true;dp.prompt();dp.userChoice.finally(function(){dp=null;try{localStorage.setItem('zk_noinst','1')}catch(_){}})});
+addEventListener('appinstalled',function(){b.hidden=true});})();
 </script>
 </body>
 </html>

@@ -1,0 +1,26 @@
+{
+ "name": "ذاكرلي",
+ "short_name": "ذاكرلي",
+ "description": "ارفع المحاضرة واحصل على ملخص وكويز وفيديو شرح",
+ "start_url": "/",
+ "scope": "/",
+ "display": "standalone",
+ "dir": "rtl",
+ "lang": "ar",
+ "background_color": "#F3F8F4",
+ "theme_color": "#1B6F54",
+ "icons": [
+  {
+   "src": "/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
