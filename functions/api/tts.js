@@ -3,7 +3,7 @@
 // Needs the secrets AZURE_SPEECH_KEY and AZURE_SPEECH_REGION. Without them it answers 501
 // and the website falls back to the voice built into the student's browser.
 
-import { json } from '../_shared.js';
+import { json, guard } from '../_shared.js';
 
 const escapeXml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -11,6 +11,8 @@ export async function onRequestPost({ request, env }) {
   const key = env.AZURE_SPEECH_KEY;
   const region = env.AZURE_SPEECH_REGION;
   if (!key || !region || !/^[a-z0-9-]+$/.test(region)) return json({ error: 'tts not configured' }, 501);
+  const g = await guard(request, env, 'tts');
+  if (g.response) return g.response;
 
   let text = '';
   try {
@@ -34,5 +36,5 @@ export async function onRequestPost({ request, env }) {
     body: ssml,
   });
   if (!res.ok) return json({ error: 'tts failed' }, 502);
-  return new Response(res.body, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'no-store' } });
+  return new Response(res.body, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'no-store', ...g.headers } });
 }

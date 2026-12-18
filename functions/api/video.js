@@ -1,31 +1,31 @@
 // Cloudflare Pages Function: POST /api/video
-// Receives { text } and returns a short explainer-video script: slides with narration.
+// Receives { text, images } and returns an explainer-video script: slides with Egyptian-Arabic narration.
 
-import { json, extractJson, callClaude, readLecture, str } from '../_shared.js';
+import { json, askJson, readLecture, guard, str, src, stat } from '../_shared.js';
 
-const SYSTEM = `أنت بتكتب سكريبت فيديو شرح قصير لطالب مصري، من نص محاضرة فيه علامات زي [صفحة 3].
+const SYSTEM = `أنت مدرّس مصري دمه خفيف وشرحه حلو، بتكتب سكريبت فيديو شرح لطالب جامعة، من محتوى محاضرة (نص، وممكن صور، وممكن تفريغ تسجيل). كل جزء قبله علامة مصدر زي [ص 3] أو [ملف 2 ص 5] أو [صورة 1].
 
 القواعد:
-- اعتمد على النص المعطى فقط. ممنوع تضيف معلومة مش موجودة فيه.
-- الفيديو من 5 لـ 7 شرايح بالترتيب ده: مقدمة، المفاهيم الأساسية (شريحة أو اتنين أو تلاتة)، مثال، خلاصة.
+- المعلومات العلمية من المحتوى المعطى بس. مسموح بتشبيهات وأمثلة من الحياة عشان الفهم.
+- الفيديو من 6 لـ 10 شرايح بالترتيب: مقدمة تشد الانتباه، المفاهيم الأساسية واحدة واحدة، مثال، خلاصة سريعة.
 - "title": عنوان الشريحة، قصير.
-- "bullets": من 2 لـ 4 نقاط قصيرة جداً بتظهر على الشاشة.
-- "narration": الكلام اللي هيتقال بصوت عالي بعربي مصري بسيط، من 2 لـ 4 جمل قصيرة. المصطلحات التقنية سيبها بالإنجليزي. من غير رموز ولا كود (لو فيه كود اشرحه بالكلام).
-- "page": رقم الصفحة اللي اتجاب منها الشرح (رقم صحيح)، أو null.
+- "bullets": من 2 لـ 4 نقاط قصيرة جداً بتظهر على الشاشة (المعادلات تتكتب هنا).
+- "narration": الكلام اللي هيتقال بصوت عالي، بالعامية المصرية الطبيعية زي ما المدرّس بيكلم الطالب (مثلاً: "بص يا سيدي"، "خد بالك"، "يعني إيه الكلام ده؟")، من 3 لـ 5 جمل. المصطلحات التقنية سيبها بالإنجليزي. من غير رموز ولا كود ولا معادلات مكتوبة: قول المعادلة بالكلام.
+- "src": علامة المصدر من غير الأقواس، أو "".
 
 رجّع JSON فقط، من غير أي كلام قبله أو بعده:
-{ "slides": [ { "title": "...", "bullets": ["...", "..."], "narration": "...", "page": 3 } ] }`;
+{ "slides": [ { "title": "...", "bullets": ["...", "..."], "narration": "...", "src": "ص 3" } ] }`;
 
 function clean(d) {
   const slides = (Array.isArray(d.slides) ? d.slides : [])
     .map((s) => ({
       title: str(s && s.title, 120),
-      bullets: (Array.isArray(s && s.bullets) ? s.bullets : []).map((b) => str(b, 160)).filter(Boolean).slice(0, 4),
-      narration: str(s && s.narration, 900),
-      page: Number.isInteger(s && s.page) ? s.page : null,
+      bullets: (Array.isArray(s && s.bullets) ? s.bullets : []).map((b) => str(b, 180)).filter(Boolean).slice(0, 4),
+      narration: str(s && s.narration, 1200),
+      src: src(s),
     }))
     .filter((s) => s.title && s.narration)
-    .slice(0, 8);
+    .slice(0, 12);
   if (slides.length < 3) throw new Error('too few slides');
   return { slides };
 }
@@ -33,16 +33,17 @@ function clean(d) {
 export async function onRequestPost({ request, env }) {
   const lecture = await readLecture(request, env);
   if (lecture.response) return lecture.response;
+  const g = await guard(request, env, 'video');
+  if (g.response) return g.response;
 
-  let raw;
+  let out;
   try {
-    raw = await callClaude(env, SYSTEM, lecture.text, 3500);
-  } catch {
-    return json({ error: 'الـ AI مش بيرد دلوقتي، جرّب كمان شوية.' }, 502);
+    out = await askJson(env, SYSTEM, lecture.content, 6000, clean);
+  } catch (e) {
+    await g.refund();
+    return json({ error: e && e.badJson ? 'مقدرتش أجهّز الفيديو، جرّب تاني.' : 'الـ AI عليه ضغط دلوقتي، جرّب كمان دقيقة.' }, 502, g.headers);
   }
-  try {
-    return json(clean(extractJson(raw)));
-  } catch {
-    return json({ error: 'مقدرتش أجهّز الفيديو من الملف ده، جرّب تاني.' }, 502);
-  }
+  await g.startVideoSession(); // lets /api/tts speak this video's narration for the next 2 hours
+  await stat(env, { videos: 1 });
+  return json(out, 200, g.headers);
 }
